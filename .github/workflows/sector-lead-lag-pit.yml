@@ -43,7 +43,12 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python research/sector_lead_lag_pit/probe_data.py
 
-      - name: Upload probe and portable CSV data
+      - name: Fetch current GICS map and benchmarks
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python research/sector_lead_lag_pit/augment_data.py
+
+      - name: Upload portable research data
         if: always()
         uses: actions/upload-artifact@v4
         with:
