@@ -43,14 +43,14 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python research/sector_lead_lag_pit/probe_data.py
 
-      - name: Upload probe and source Parquet
+      - name: Upload probe and portable CSV data
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sector-lead-lag-pit-data-${{ github.run_id }}
+          name: sector-lead-lag-pit-csv-${{ github.run_id }}
           path: |
             research/sector_lead_lag_pit/outputs/
-            research/sector_lead_lag_pit/data/
+            research/sector_lead_lag_pit/data_csv/
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
