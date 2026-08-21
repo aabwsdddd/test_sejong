@@ -1,0 +1,61 @@
+name: sector-lead-lag-pit
+
+on:
+  push:
+    branches:
+      - sector-lead-lag-pit-20260821
+    paths:
+      - "research/sector_lead_lag_pit/**"
+      - ".github/workflows/sector-lead-lag-pit.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "research/sector_lead_lag_pit/**"
+      - ".github/workflows/sector-lead-lag-pit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out research branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: research/sector_lead_lag_pit/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r research/sector_lead_lag_pit/requirements.txt
+
+      - name: Probe public point-in-time sample
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python research/sector_lead_lag_pit/probe_data.py
+
+      - name: Fetch current GICS map and benchmarks
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python research/sector_lead_lag_pit/augment_data.py
+
+      - name: Upload portable research data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sector-lead-lag-pit-csv-${{ github.run_id }}
+          path: |
+            research/sector_lead_lag_pit/outputs/
+            research/sector_lead_lag_pit/data_csv/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
