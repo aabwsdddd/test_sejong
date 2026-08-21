@@ -7,6 +7,12 @@ on:
     paths:
       - "research/sector_lead_lag_pit/**"
       - ".github/workflows/sector-lead-lag-pit.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "research/sector_lead_lag_pit/**"
+      - ".github/workflows/sector-lead-lag-pit.yml"
   workflow_dispatch:
 
 permissions:
