@@ -10,6 +10,7 @@ BASE = "https://data.valuein.biz/v1/sample"
 TABLES = ["entity", "security", "references", "index_membership", "stock_price_daily"]
 ROOT = Path("research/sector_lead_lag_pit")
 DATA = ROOT / "data"
+CSV_DATA = ROOT / "data_csv"
 OUT = ROOT / "outputs"
 
 
@@ -35,6 +36,7 @@ def json_value(value):
 
 def main() -> None:
     DATA.mkdir(parents=True, exist_ok=True)
+    CSV_DATA.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     result: dict[str, object] = {}
 
@@ -46,6 +48,8 @@ def main() -> None:
         path = DATA / f"{table}.parquet"
         download(f"{BASE}/{table}", path)
         frame = pd.read_parquet(path)
+        csv_path = CSV_DATA / f"{table}.csv.gz"
+        frame.to_csv(csv_path, index=False, compression={"method": "gzip", "compresslevel": 6, "mtime": 0})
         date_ranges = {}
         for column in frame.columns:
             lower = column.lower()
@@ -57,10 +61,13 @@ def main() -> None:
                         "max": parsed.max().isoformat(),
                     }
         result[table] = {
-            "path": str(path),
-            "bytes": path.stat().st_size,
+            "parquet_path": str(path),
+            "parquet_bytes": path.stat().st_size,
+            "csv_path": str(csv_path),
+            "csv_bytes": csv_path.stat().st_size,
             "rows": len(frame),
             "columns": [{"name": str(column), "dtype": str(frame[column].dtype)} for column in frame.columns],
+            "non_null": {str(column): int(frame[column].notna().sum()) for column in frame.columns},
             "date_ranges": date_ranges,
             "head": [
                 {str(key): json_value(value) for key, value in row.items()}
@@ -70,7 +77,7 @@ def main() -> None:
             if "index_name" in frame.columns
             else None,
         }
-        print(f"{table}: rows={len(frame):,}, bytes={path.stat().st_size:,}")
+        print(f"{table}: rows={len(frame):,}, parquet={path.stat().st_size:,}, csv.gz={csv_path.stat().st_size:,}")
         print(frame.dtypes)
         print(frame.head(3).to_string(index=False))
 
